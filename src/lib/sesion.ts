@@ -29,3 +29,13 @@ export const getSesion = cache(async (): Promise<Sesion> => {
     estudio: data && est ? { id: est.id, nombre: est.nombre, rol: data.rol as Rol } : null,
   };
 });
+
+// Para Server Actions: devuelve el estudio si el usuario puede editar, o un error legible.
+export async function estudioEditable(): Promise<{ id: string } | { error: string }> {
+  const s = await getSesion();
+  if (!s.estudio) return { error: "Primero creá tu estudio." };
+  if (s.estudio.rol === "consultor") return { error: "Tu usuario no tiene permiso para editar." };
+  return { id: s.estudio.id };
+}
+
+export const puedeEditar = (s: Sesion) => s.estudio != null && s.estudio.rol !== "consultor";

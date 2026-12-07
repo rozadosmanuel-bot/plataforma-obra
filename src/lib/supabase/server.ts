@@ -4,9 +4,9 @@ import { supabaseEnv } from "./env";
 
 // Cliente para páginas y acciones del servidor. Crear uno nuevo por pedido.
 export async function createClient() {
+  const cookieStore = await cookies(); // primero: marca la página como "por pedido"
   const env = supabaseEnv();
   if (!env) throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
-  const cookieStore = await cookies();
   return createServerClient(env.url, env.key, {
     cookies: {
       getAll() {

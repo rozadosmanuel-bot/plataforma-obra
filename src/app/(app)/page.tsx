@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 // Menú principal. Cada módulo se habilita al terminar su etapa (docs/PLAN.md).
 const MODULOS = [
   { nombre: "Obras", desc: "Datos de cada obra, superficie e inicio", etapa: 2, href: "/obras" },
@@ -12,7 +14,7 @@ const MODULOS = [
 ];
 
 // Última etapa terminada: los módulos hasta acá quedan activos.
-const ETAPA_ACTUAL = 1;
+const ETAPA_ACTUAL = 2;
 
 export default function Inicio() {
   return (
@@ -33,7 +35,7 @@ export default function Inicio() {
           return (
             <li key={m.nombre}>
               {activo ? (
-                <a href={m.href} className="block rounded-md border border-line p-4 hover:border-brick">{contenido}</a>
+                <Link href={m.href} className="block rounded-md border border-line p-4 hover:border-brick">{contenido}</Link>
               ) : (
                 <div className="rounded-md border border-dashed border-line p-4 opacity-60" aria-disabled>{contenido}</div>
               )}
