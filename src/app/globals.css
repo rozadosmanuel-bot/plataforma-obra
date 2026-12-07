@@ -39,3 +39,23 @@ body {
   font-family: var(--font-narrow);
   font-variant-numeric: tabular-nums;
 }
+
+/* Controles comunes (tamaño cómodo para el dedo en obra) */
+@layer components {
+  .campo {
+    @apply w-full rounded-md border border-line bg-bg px-3 py-3 text-base outline-none focus:border-brick;
+  }
+  .etiqueta {
+    @apply block text-sm font-medium text-mut mb-1;
+  }
+  .btn,
+  .btn-pri {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line px-4 py-3 font-medium min-h-12 disabled:opacity-50;
+  }
+  .btn-pri {
+    @apply border-brick bg-brick text-white;
+  }
+  .aviso-error {
+    @apply rounded-md border border-brick/40 bg-brick/10 px-3 py-2 text-sm text-brick;
+  }
+}
