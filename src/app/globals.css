@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Paleta de los prototipos: blanco, grafito chapa y acento ladrillo (con modo oscuro). */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #121518);
+  --ink: light-dark(#1b2025, #e9ecef);
+  --mut: light-dark(#5f6b75, #9aa6b0);
+  --line: light-dark(#d5dade, #2c333a);
+  --soft: light-dark(#f3f5f6, #1a1f24);
+  --band: light-dark(#232a31, #0b0e11);
+  --brick: light-dark(#a8432c, #e0775c);
+  --ok: light-dark(#2d6a4f, #7cc4a0);
+  --warn: light-dark(#a86b00, #f0b44c);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-band: var(--band);
+  --color-brick: var(--brick);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-narrow: var(--font-archivo-narrow), var(--font-archivo), sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Códigos y cifras: Archivo Narrow con números tabulares. */
+.cifra {
+  font-family: var(--font-narrow);
+  font-variant-numeric: tabular-nums;
+}

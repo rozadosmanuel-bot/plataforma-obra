@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planos y consultores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: técnico, sobrio, de oficina técnica de obra.
+   IDEA: el rótulo de un plano: celdas con líneas finas, códigos y revisiones.
+   PICTURE: la lista maestra de planos vigentes, como un índice de láminas.
+   COLOUR and TYPE: blanco, grafito de chapa, acento ladrillo. Archivo + Archivo Narrow para códigos.
+   LAYOUT: banda de rótulo arriba, pestañas, tabla maestra; panel de detalle en hoja lateral. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121518);--ink:light-dark(#1b2025,#e9ecef);--mut:light-dark(#5f6b75,#9aa6b0);--line:light-dark(#d5dade,#2c333a);--soft:light-dark(#f3f5f6,#1a1f24);--band:light-dark(#232a31,#0b0e11);--brick:light-dark(#a8432c,#e0775c);--ok:light-dark(#2d6a4f,#7cc4a0);--warn:light-dark(#a86b00,#f0b44c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.code,.n{font-family:"Archivo Narrow",Archivo,sans-serif;font-weight:600;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer}
+.btn.pri{background:var(--brick);border-color:var(--brick);color:#fff;font-weight:600}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,tr:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;width:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--band);color:#eef1f3;padding:20px max(5vw,16px) 0}
+.rot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);border:1px solid #47515b;max-width:1240px;margin:0 auto}
+.rot>div{padding:10px 14px;border-right:1px solid #47515b}.rot>div:last-child{border-right:0}
+.rot small{display:block;color:#a9b4bd;font-size:13px}
+.rot h1{margin:2px 0 0;font-size:clamp(24px,4vw,36px);line-height:1.05;font-weight:800}
+.rot select{background:transparent;border-color:#47515b;color:#fff;min-height:40px;margin-top:4px}
+.rot select option{color:#111}
+.sync{font-size:13px;color:#a9b4bd}
+.tabs{display:flex;gap:4px;max-width:1240px;margin:16px auto 0;overflow-x:auto}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border:0;background:transparent;color:#c4ccd3;border-radius:6px 6px 0 0;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs .ct{font-size:13px;opacity:.7;margin-left:4px}
+@media(max-width:600px){.rot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rot>div:first-child{grid-column:1/-1;border-right:0;border-bottom:1px solid #47515b}}
+</style>
+<header class="top">
+  <div class="rot">
+    <div><small>Gestión documental · prototipo</small><h1>Planos y consultores</h1></div>
+    <div><small>Obra</small><select id="obraSel" aria-label="Obra"></select></div>
+    <div><small>Estado</small><div id="sync" class="sync">Conectando…</div><button class="btn" id="newObra" style="min-height:36px;margin-top:4px;background:transparent;color:#fff;border-color:#47515b">+ Obra</button></div>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px max(5vw,16px) 64px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar input[type=search]{flex:1 1 220px;width:auto}
+.bar select{width:auto;flex:0 1 200px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:var(--bg);cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.r{text-align:right;white-space:nowrap}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.st.elab{color:var(--mut)}.st.rev{color:var(--warn)}.st.obs{color:var(--brick)}.st.apr{color:var(--ok)}.st.cons{color:var(--ink);background:var(--soft)}
+.revb{display:inline-grid;place-items:center;min-width:30px;height:30px;border:2px solid var(--ink);border-radius:50%;font-family:"Archivo Narrow";font-weight:600}
+.empty{padding:48px 16px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:8px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;margin-bottom:18px}
+.kp div{padding:12px 14px;border-right:1px solid var(--line)}.kp div:last-child{border:0}
+.kp b{display:block;font-size:28px;line-height:1.1}.kp span{font-size:13px;color:var(--mut)}
+@media(max-width:600px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.kp div:nth-child(2){border-right:0}.kp div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+<main id="view"><div class="empty">Cargando…</div></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;justify-content:flex-end;z-index:9}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:min(560px,100%);height:100%;overflow-y:auto;padding:22px;box-shadow:-8px 0 30px rgb(0 0 0/.2)}
+.sheet h2{font-size:24px;line-height:1.15;margin:0 0 4px}
+.sheet h3{font-size:16px;margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.f{display:grid;gap:4px;margin-bottom:12px}.f label{font-size:14px;color:var(--mut)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+.hist li{padding:8px 0;border-bottom:1px solid var(--line);list-style:none}.hist{padding:0;margin:0}
+.ob{border:1px solid var(--line);border-left:3px solid var(--brick);border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.ob.cl{border-left-color:var(--ok);opacity:.75}
+.ob small{color:var(--mut)}
+.chk{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.chk input{width:22px;min-height:22px}
+pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:6px;font-size:14px;overflow-x:auto}
+.x{float:right;border:0;background:none;font-size:28px;line-height:1;cursor:pointer;min-height:44px;min-width:44px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const DISC={ARQ:'Arquitectura',EST:'Estructura',SAN:'Sanitaria',ELE:'Eléctrica',TER:'Termomecánica',GAS:'Gas',INC:'Incendio'};
+const EST=[['elab','En elaboración'],['rev','Para revisión'],['obs','Observado'],['apr','Aprobado'],['cons','Para construcción']];
+const MOT=['Para revisión','Para aprobación','Para construcción','Para información'];
+const TABS=[['planos','Planos'],['trans','Transmittals'],['obs','Observaciones'],['cons','Consultores']];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fd=s=>s?s.split('-').reverse().join('/'):'';
+const estN=k=>(EST.find(e=>e[0]===k)||['',''])[1];
+const nextRev=r=>!r?'0':r==='0'?'A':String.fromCharCode(r.charCodeAt(0)+1);
+const blank=()=>({obras:[],consultores:[],planos:[],transmittals:[],obs:[]});
+let S=blank(),tab='planos',obraId='',fDisc='',fEst='',q='',db=null,ref=null,ro=false,saving=false,dirty=false,tmr=null;
+
+function cur(){return S.obras.find(o=>o.id===obraId)||S.obras[0]}
+function setSync(t){$('sync').textContent=t}
+function save(){dirty=true;render();clearTimeout(tmr);tmr=setTimeout(flush,400)}
+async function flush(){
+  if(saving||!dirty)return;saving=true;dirty=false;
+  try{ if(ref){await ref.set(JSON.parse(JSON.stringify(S)));setSync('Guardado en la nube')}
+       else{try{localStorage.setItem('planos-v1',JSON.stringify(S))}catch(e){}setSync('Guardado en este equipo')} }
+  catch(e){ if(e&&e.code==='invalid_argument'){ro=true;setSync('Solo lectura')} else setSync('No se pudo guardar') }
+  saving=false;if(dirty)flush();
+}
+
+function tabsHtml(){
+  const o=cur(),pl=o?S.planos.filter(p=>p.obraId===o.id):[];
+  const ct={planos:pl.length,trans:o?S.transmittals.filter(t=>t.obraId===o.id).length:0,obs:S.obs.filter(x=>x.estado==='abierta'&&pl.some(p=>p.id===x.planoId)).length,cons:S.consultores.length};
+  $('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${n}<span class="ct">${ct[k]}</span></button>`).join('');
+  $('obraSel').innerHTML=S.obras.length?S.obras.map(x=>`<option value="${esc(x.id)}"${o&&x.id===o.id?' selected':''}>${esc(x.codigo)} · ${esc(x.nombre)}</option>`).join(''):'<option>Sin obras</option>';
+}
+
+function render(){
+  tabsHtml();const o=cur(),v=$('view');
+  if(!o){v.innerHTML=`<div class="empty"><p><b>Todavía no hay obras.</b></p><p>Creá la primera para empezar a cargar planos y consultores.</p><button class="btn pri" data-act="newObra">Crear obra</button></div>`;return}
+  if(tab==='planos')v.innerHTML=planosView(o);
+  if(tab==='trans')v.innerHTML=transView(o);
+  if(tab==='obs')v.innerHTML=obsView(o);
+  if(tab==='cons')v.innerHTML=consView();
+}
+
+function planosView(o){
+  const all=S.planos.filter(p=>p.obraId===o.id);
+  const openObs=id=>S.obs.filter(x=>x.planoId===id&&x.estado==='abierta').length;
+  let l=all.filter(p=>(!fDisc||p.disc===fDisc)&&(!fEst||p.estado===fEst)&&(!q||(p.codigo+' '+p.titulo).toLowerCase().includes(q.toLowerCase())));
+  l.sort((a,b)=>a.codigo.localeCompare(b.codigo));
+  const k=[[all.length,'Planos en la obra'],[all.filter(p=>p.estado==='rev').length,'Esperando revisión'],[S.obs.filter(x=>x.estado==='abierta'&&all.some(p=>p.id===x.planoId)).length,'Observaciones abiertas'],[all.filter(p=>p.estado==='cons').length,'Para construcción']];
+  const discs=[...new Set(all.map(p=>p.disc))];
+  return `<div class="kp">${k.map(([n,t])=>`<div><b class="n">${n}</b><span>${t}</span></div>`).join('')}</div>
+  <div class="bar"><input type="search" id="q" placeholder="Buscar código o título" value="${esc(q)}" aria-label="Buscar">
+  <select id="fEst" aria-label="Estado"><option value="">Todos los estados</option>${EST.map(([k,n])=>`<option value="${k}"${fEst===k?' selected':''}>${n}</option>`).join('')}</select>
+  <button class="btn pri" data-act="newPlano">+ Plano</button></div>
+  <div class="chips" style="margin-bottom:12px"><button class="chip" data-disc="" aria-pressed="${!fDisc}">Todas</button>${discs.map(d=>`<button class="chip" data-disc="${d}" aria-pressed="${fDisc===d}">${d}</button>`).join('')}</div>
+  ${l.length?`<table class="stack"><thead><tr><th>Código</th><th>Título</th><th>Disciplina</th><th>Rev.</th><th>Estado</th><th>Última emisión</th><th class="r">Obs.</th></tr></thead><tbody>${l.map(p=>{const r=p.revs[p.revs.length-1]||{};const n=openObs(p.id);return `<tr tabindex="0" data-plano="${esc(p.id)}"><td class="code">${esc(p.codigo)}</td><td>${esc(p.titulo)}</td><td>${esc(DISC[p.disc]||p.disc)}</td><td><span class="revb">${esc(r.rev)}</span></td><td><span class="st ${esc(p.estado)}">${estN(p.estado)}</span></td><td>${fd(r.fecha)}</td><td class="r">${n?`<b style="color:var(--brick)">${n}</b>`:'—'}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty">No hay planos con esos filtros.</div>`}
+  <p class="note">Nomenclatura automática: OBRA-DISCIPLINA-NÚMERO. Revisión 0 en la primera emisión, luego A, B, C…</p>`;
+}
+
+function transView(o){
+  const l=S.transmittals.filter(t=>t.obraId===o.id).sort((a,b)=>b.num-a.num);
+  return `<div class="bar"><span style="flex:1;color:var(--mut)">Registro de envíos de documentación a consultores y contratistas.</span><button class="btn pri" data-act="newTrans">+ Transmittal</button></div>
+  ${l.length?`<table class="stack"><thead><tr><th>N°</th><th>Fecha</th><th>Destinatario</th><th>Motivo</th><th class="r">Planos</th></tr></thead><tbody>${l.map(t=>{const c=S.consultores.find(x=>x.id===t.consultorId);return `<tr tabindex="0" data-trans="${esc(t.id)}"><td class="code">TR-${String(t.num).padStart(3,'0')}</td><td>${fd(t.fecha)}</td><td>${esc(c?c.nombre:'—')}</td><td>${esc(t.motivo)}</td><td class="r n">${t.items.length}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty">Todavía no se envió documentación en esta obra.</div>`}`;
+}
+
+function obsView(o){
+  const ids=S.planos.filter(p=>p.obraId===o.id).map(p=>p.id);
+  const l=S.obs.filter(x=>ids.includes(x.planoId)).sort((a,b)=>(a.estado>b.estado?1:-1)||b.fecha.localeCompare(a.fecha));
+  return l.length?l.map(obCard).join(''):`<div class="empty">Sin observaciones. Se cargan desde el detalle de cada plano.</div>`;
+}
+function obCard(x){
+  const p=S.planos.find(y=>y.id===x.planoId),c=S.consultores.find(y=>y.id===x.consultorId);
+  return `<div class="ob ${x.estado==='cerrada'?'cl':''}"><small><span class="code">${esc(p?p.codigo:'')}</span> rev ${esc(x.rev)} · ${esc(c?c.nombre:'Interna')} · ${fd(x.fecha)} · ${x.estado==='abierta'?'Abierta':'Cerrada'}</small><div>${esc(x.texto)}</div>${x.respuesta?`<small>Respuesta: ${esc(x.respuesta)}</small>`:''}${x.estado==='abierta'?`<div class="row" style="margin-top:8px"><button class="btn" data-close="${esc(x.id)}">Responder y cerrar</button></div>`:''}</div>`;
+}
+
+function consView(){
+  return `<div class="bar"><span style="flex:1;color:var(--mut)">Consultores y contratistas compartidos entre obras.</span><button class="btn pri" data-act="newCons">+ Consultor</button></div>
+  ${S.consultores.length?`<table class="stack"><thead><tr><th>Nombre</th><th>Empresa</th><th>Disciplina</th><th>Email</th><th>Teléfono</th></tr></thead><tbody>${S.consultores.map(c=>`<tr tabindex="0" data-cons="${esc(c.id)}"><td><b>${esc(c.nombre)}</b></td><td>${esc(c.empresa)}</td><td>${esc(DISC[c.disc]||c.disc)}</td><td>${esc(c.email)}</td><td>${esc(c.tel)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">Sin consultores cargados.</div>`}`;
+}
+
+/* ---------- hojas laterales ---------- */
+function open(h){$('sheet').innerHTML=`<button class="x" data-act="close" aria-label="Cerrar">×</button>`+h;$('ov').classList.add('on');const f=$('sheet').querySelector('input,select,textarea');if(f)f.focus()}
+function close(){$('ov').classList.remove('on')}
+const opt=(arr,sel)=>arr.map(([k,n])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(n)}</option>`).join('');
+const consOpts=sel=>`<option value="">Interna</option>`+S.consultores.map(c=>`<option value="${esc(c.id)}"${c.id===sel?' selected':''}>${esc(c.nombre)} (${esc(c.disc)})</option>`).join('');
+
+function sheetPlano(p){
+  const r=p.revs[p.revs.length-1]||{};const obs=S.obs.filter(x=>x.planoId===p.id);
+  const tr=S.transmittals.filter(t=>t.items.some(i=>i.planoId===p.id));
+  open(`<small class="code" style="color:var(--mut)">${esc(p.codigo)} · ${esc(DISC[p.disc])} · Esc. ${esc(p.escala||'—')}</small><h2>${esc(p.titulo)}</h2>
+  <div style="display:flex;gap:10px;align-items:center;margin:10px 0"><span class="revb">${esc(r.rev)}</span><span class="st ${esc(p.estado)}">${estN(p.estado)}</span></div>
+  <div class="f"><label for="pEst">Cambiar estado</label><select id="pEst" data-id="${esc(p.id)}">${opt(EST,p.estado)}</select></div>
+  <h3>Emitir nueva revisión (${nextRev(r.rev)})</h3>
+  <div class="f"><label for="rNota">Motivo del cambio</label><input id="rNota" placeholder="Ej.: ajuste por observación de estructura"></div>
+  <div class="row"><button class="btn pri" data-rev="${esc(p.id)}">Emitir rev. ${nextRev(r.rev)}</button></div>
+  <h3>Historial de revisiones</h3><ul class="hist">${p.revs.slice().reverse().map(x=>`<li><span class="revb" style="width:26px;height:26px;min-width:26px;font-size:13px">${esc(x.rev)}</span> ${fd(x.fecha)} · ${esc(x.nota)}</li>`).join('')}</ul>
+  <h3>Observaciones (${obs.filter(x=>x.estado==='abierta').length} abiertas)</h3>${obs.map(obCard).join('')||'<p class="note">Sin observaciones.</p>'}
+  <div class="g2"><div class="f"><label for="oCons">De</label><select id="oCons">${consOpts('')}</select></div><div class="f"><label for="oRev">Sobre rev.</label><input id="oRev" value="${esc(r.rev)}"></div></div>
+  <div class="f"><label for="oTxt">Observación</label><textarea id="oTxt" rows="3"></textarea></div>
+  <div class="row"><button class="btn" data-addob="${esc(p.id)}">Cargar observación</button></div>
+  <h3>Enviado en</h3>${tr.length?tr.map(t=>`<div class="code">TR-${String(t.num).padStart(3,'0')} · ${fd(t.fecha)} · rev ${esc(t.items.find(i=>i.planoId===p.id).rev)}</div>`).join(''):'<p class="note">Todavía no se envió.</p>'}
+  <div class="row"><button class="btn" data-delplano="${esc(p.id)}" style="color:var(--brick)">Eliminar plano</button></div>`);
+}
+function sheetNewPlano(){
+  open(`<h2>Nuevo plano</h2><p class="note">El código se arma solo con la obra y la disciplina.</p>
+  <div class="f"><label for="nDisc">Disciplina</label><select id="nDisc">${opt(Object.entries(DISC),'ARQ')}</select></div>
+  <div class="f"><label for="nTit">Título</label><input id="nTit" placeholder="Ej.: Planta baja – arquitectura general"></div>
+  <div class="g2"><div class="f"><label for="nEsc">Escala</label><input id="nEsc" value="1:100"></div><div class="f"><label for="nEst">Estado inicial</label><select id="nEst">${opt(EST,'elab')}</select></div></div>
+  <div class="row"><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="savePlano">Crear con rev. 0</button></div>`);
+}
+function sheetNewTrans(o){
+  const pl=S.planos.filter(p=>p.obraId===o.id).sort((a,b)=>a.codigo.localeCompare(b.codigo));
+  open(`<h2>Nuevo transmittal</h2>
+  <div class="g2"><div class="f"><label for="tCons">Destinatario</label><select id="tCons">${S.consultores.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('')}</select></div>
+  <div class="f"><label for="tMot">Motivo</label><select id="tMot">${MOT.map(m=>`<option>${m}</option>`).join('')}</select></div></div>
+  <h3>Planos a enviar (se registra la revisión vigente)</h3>
+  ${pl.map(p=>`<label class="chk"><input type="checkbox" value="${esc(p.id)}"><span class="code">${esc(p.codigo)}</span><span>rev ${esc(p.revs[p.revs.length-1].rev)} · ${esc(p.titulo)}</span></label>`).join('')||'<p class="note">No hay planos.</p>'}
+  <div class="row"><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="saveTrans">Registrar envío</button></div>`);
+}
+function sheetTrans(t){
+  const c=S.consultores.find(x=>x.id===t.consultorId)||{},o=S.obras.find(x=>x.id===t.obraId)||{};
+  const txt=`TRANSMITTAL TR-${String(t.num).padStart(3,'0')}\nObra: ${o.nombre}\nFecha: ${fd(t.fecha)}\nPara: ${c.nombre||''} (${c.empresa||''})\nMotivo: ${t.motivo}\n\n`+t.items.map(i=>{const p=S.planos.find(x=>x.id===i.planoId);return `${i.codigo}  rev ${i.rev}  ${p?p.titulo:''}`}).join('\n');
+  open(`<small class="code" style="color:var(--mut)">TR-${String(t.num).padStart(3,'0')} · ${fd(t.fecha)}</small><h2>${esc(c.nombre||'')}</h2><p>${esc(t.motivo)}</p><pre id="trTxt">${esc(txt)}</pre>
+  <div class="row"><button class="btn pri" data-act="copyTr">Copiar texto para mail</button></div>${c.email?`<p class="note">Email del destinatario: ${esc(c.email)}</p>`:''}`);
+}
+function sheetCons(c){
+  c=c||{};open(`<h2>${c.id?'Editar':'Nuevo'} consultor</h2>
+  <div class="f"><label for="cNom">Nombre</label><input id="cNom" value="${esc(c.nombre)}"></div>
+  <div class="f"><label for="cEmp">Empresa</label><input id="cEmp" value="${esc(c.empresa)}"></div>
+  <div class="f"><label for="cDisc">Disciplina</label><select id="cDisc">${opt(Object.entries(DISC),c.disc||'EST')}</select></div>
+  <div class="g2"><div class="f"><label for="cMail">Email</label><input id="cMail" type="email" value="${esc(c.email)}"></div><div class="f"><label for="cTel">Teléfono</label><input id="cTel" value="${esc(c.tel)}"></div></div>
+  <div class="row">${c.id?`<button class="btn" data-delcons="${esc(c.id)}" style="color:var(--brick)">Eliminar</button>`:''}<button class="btn pri" data-savecons="${esc(c.id||'')}">Guardar</button></div>`);
+}
+function sheetObra(){
+  open(`<h2>Nueva obra</h2><div class="f"><label for="oNom">Nombre</label><input id="oNom" placeholder="Ej.: Edificio Casa Verde"></div>
+  <div class="g2"><div class="f"><label for="oCod">Código corto</label><input id="oCod" placeholder="CV" maxlength="6"></div><div class="f"><label for="oUb">Ubicación</label><input id="oUb"></div></div>
+  <div class="row"><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="saveObra">Crear obra</button></div>`);
+}
+
+/* ---------- eventos ---------- */
+const val=id=>($(id)?$(id).value.trim():'');
+function guard(){if(ro){setSync('Solo lectura: no podés editar');return true}return false}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,tr[data-plano],tr[data-trans],tr[data-cons]');if(!t)return;
+  const d=t.dataset,o=cur();
+  if(d.tab){tab=d.tab;render();return}
+  if(d.disc!==undefined&&t.classList.contains('chip')){fDisc=d.disc;render();return}
+  if(d.plano){sheetPlano(S.planos.find(p=>p.id===d.plano));return}
+  if(d.trans){sheetTrans(S.transmittals.find(x=>x.id===d.trans));return}
+  if(d.cons){sheetCons(S.consultores.find(x=>x.id===d.cons));return}
+  if(t.id==='newObra'||d.act==='newObra'){sheetObra();return}
+  if(d.act==='close'){close();return}
+  if(d.act==='copyTr'){navigator.clipboard.writeText($('trTxt').textContent).then(()=>{t.textContent='Copiado'},()=>{t.textContent='Seleccioná y copiá a mano'});return}
+  if(guard())return;
+  if(d.act==='newPlano')return sheetNewPlano();
+  if(d.act==='newCons')return sheetCons();
+  if(d.act==='newTrans'){if(!S.consultores.length){tab='cons';render();return sheetCons()}return sheetNewTrans(o)}
+  if(d.act==='saveObra'){const n=val('oNom'),c=val('oCod').toUpperCase();if(!n||!c)return;const ob={id:uid(),nombre:n,codigo:c,ubic:val('oUb')};S.obras.push(ob);obraId=ob.id;close();save();return}
+  if(d.act==='savePlano'){const disc=val('nDisc'),tit=val('nTit');if(!tit)return;const nn=S.planos.filter(p=>p.obraId===o.id&&p.disc===disc).length+1;
+    S.planos.push({id:uid(),obraId:o.id,codigo:`${o.codigo}-${disc}-${String(nn).padStart(3,'0')}`,titulo:tit,disc,escala:val('nEsc'),estado:val('nEst'),revs:[{rev:'0',fecha:today(),nota:'Emisión inicial'}]});close();save();return}
+  if(d.act==='saveTrans'){const ids=[...$('sheet').querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);if(!ids.length)return;
+    const num=Math.max(0,...S.transmittals.filter(x=>x.obraId===o.id).map(x=>x.num))+1;
+    const mot=val('tMot');
+    S.transmittals.push({id:uid(),obraId:o.id,num,fecha:today(),consultorId:val('tCons'),motivo:mot,items:ids.map(id=>{const p=S.planos.find(x=>x.id===id);if(mot==='Para revisión'&&p.estado==='elab')p.estado='rev';return {planoId:id,codigo:p.codigo,rev:p.revs[p.revs.length-1].rev}})});
+    close();tab='trans';save();return}
+  if(d.rev){const p=S.planos.find(x=>x.id===d.rev);p.revs.push({rev:nextRev(p.revs[p.revs.length-1].rev),fecha:today(),nota:val('rNota')||'Sin detalle'});p.estado='elab';save();sheetPlano(p);return}
+  if(d.addob){const txt=val('oTxt');if(!txt)return;const p=S.planos.find(x=>x.id===d.addob);S.obs.push({id:uid(),planoId:p.id,rev:val('oRev'),consultorId:val('oCons'),texto:txt,fecha:today(),estado:'abierta',respuesta:''});if(p.estado==='rev')p.estado='obs';save();sheetPlano(p);return}
+  if(d.close){const x=S.obs.find(y=>y.id===d.close);open(`<h2>Responder observación</h2><p>${esc(x.texto)}</p><div class="f"><label for="resp">Respuesta / cómo se resolvió</label><textarea id="resp" rows="3"></textarea></div><div class="row"><button class="btn pri" data-doclose="${esc(x.id)}">Cerrar observación</button></div>`);return}
+  if(d.doclose){const x=S.obs.find(y=>y.id===d.doclose);x.estado='cerrada';x.respuesta=val('resp');close();save();return}
+  if(d.savecons!==undefined){const n=val('cNom');if(!n)return;let c=S.consultores.find(x=>x.id===d.savecons);if(!c){c={id:uid()};S.consultores.push(c)}Object.assign(c,{nombre:n,empresa:val('cEmp'),disc:val('cDisc'),email:val('cMail'),tel:val('cTel')});close();save();return}
+  if(d.delcons){S.consultores=S.consultores.filter(x=>x.id!==d.delcons);close();save();return}
+  if(d.delplano){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tocá de nuevo para confirmar';return}S.planos=S.planos.filter(x=>x.id!==d.delplano);S.obs=S.obs.filter(x=>x.planoId!==d.delplano);close();save()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;const pos=e.target.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='obraSel'){obraId=e.target.value;render()}
+  if(e.target.id==='fEst'){fEst=e.target.value;render()}
+  if(e.target.id==='pEst'&&!guard()){const p=S.planos.find(x=>x.id===e.target.dataset.id);p.estado=e.target.value;save();sheetPlano(p)}
+});
+
+/* ---------- datos ---------- */
+try{const l=localStorage.getItem('planos-v1');if(l)S=Object.assign(blank(),JSON.parse(l))}catch(e){}
+render();
+(async()=>{
+  db=window.claude?await claude.use('db').catch(()=>null):null;
+  if(!db){setSync('Guardado en este equipo');return}
+  ref=db.doc('app/estado');let to=setTimeout(()=>setSync('Sin conexión todavía'),10000);
+  ref.onSnapshot(s=>{
+    if(!s.metadata.fromCache){clearTimeout(to);if(!dirty&&!saving)setSync('Guardado en la nube')}
+    if(s.exists&&!dirty&&!saving&&!s.metadata.hasPendingWrites){S=Object.assign(blank(),JSON.parse(JSON.stringify(s.data())));render()}
+  },()=>{clearTimeout(to);setSync('Sin conexión a la nube')});
+})();
+}
+</script>
+</body>
+</html>

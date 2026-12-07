@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Costos y obra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ejecutivo y técnico, como una planilla de cómputo bien armada.
+   IDEA: la carátula de un presupuesto de obra con su plan de trabajos.
+   PICTURE: el total de obra grande arriba y el diagrama de Gantt con avance real.
+   COLOUR and TYPE: blanco, grafito de chapa, acento ladrillo. Archivo + Archivo Narrow para cifras.
+   LAYOUT: banda carátula con cifras clave, pestañas Presupuesto / Plan y avance / Tareas. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121518);--ink:light-dark(#1b2025,#e9ecef);--mut:light-dark(#5f6b75,#9aa6b0);--line:light-dark(#d5dade,#2c333a);--soft:light-dark(#f3f5f6,#1a1f24);--band:light-dark(#232a31,#0b0e11);--brick:light-dark(#a8432c,#e0775c);--ok:light-dark(#2d6a4f,#7cc4a0);--warn:light-dark(#a86b00,#f0b44c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.n{font-family:"Archivo Narrow",Archivo,sans-serif;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer}
+.btn.pri{background:var(--brick);border-color:var(--brick);color:#fff;font-weight:600}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;width:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--band);color:#eef1f3;padding:20px max(5vw,16px) 0}
+.in{max-width:1240px;margin:0 auto}
+.hd{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.hd small{color:#a9b4bd;font-size:13px;display:block}
+.hd h1{margin:2px 0 0;font-size:clamp(24px,4vw,36px);line-height:1.05;font-weight:800}
+.hd select{background:transparent;border-color:#47515b;color:#fff;width:auto;max-width:100%}.hd select option{color:#111}
+.big{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));border:1px solid #47515b;margin-top:16px}
+.big>div{padding:12px 14px;border-right:1px solid #47515b}.big>div:last-child{border:0}
+.big b{display:block;font-size:clamp(20px,2.4vw,26px);line-height:1.15}
+.big .tot b{font-size:clamp(30px,4.6vw,46px);color:#fff}
+.big span{font-size:13px;color:#a9b4bd}
+.tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border:0;background:transparent;color:#c4ccd3;border-radius:6px 6px 0 0;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+@media(max-width:760px){.big{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.big .tot{grid-column:1/-1;border-right:0;border-bottom:1px solid #47515b}.big>div:nth-child(3){border-right:0}.big>div:nth-child(-n+3){border-bottom:1px solid #47515b}}
+</style>
+<header class="top"><div class="in">
+  <div class="hd"><div><small>Cómputo, presupuesto y gestión de obra · prototipo</small><h1>Costos y obra</h1></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="obraSel" aria-label="Obra"></select><button class="btn" id="newObra" style="background:transparent;color:#fff;border-color:#47515b">+ Obra</button><span id="sync" style="font-size:13px;color:#a9b4bd">Conectando…</span></div></div>
+  <div class="big" id="kpi"></div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px max(5vw,16px) 64px}
+.empty{padding:48px 16px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:8px}
+.note{font-size:13px;color:var(--mut)}
+.rub{border:1px solid var(--line);border-radius:8px;margin-bottom:14px;overflow:hidden}
+.rub>header{display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--soft);flex-wrap:wrap}
+.rub>header input{font-weight:700;border-color:transparent;background:transparent;flex:1 1 200px;width:auto}
+.rub>header input:hover{border-color:var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:4px 8px;border-bottom:1px solid var(--line)}
+td input,td select{min-height:38px;padding:4px 6px;border-color:transparent;background:transparent}
+td input:hover,td input:focus{border-color:var(--line);background:var(--bg)}
+.r,.r input{text-align:right}
+.w-u{width:72px}.w-n{width:110px}
+.del{border:0;background:none;color:var(--mut);cursor:pointer;min-height:38px;min-width:38px;font-size:20px}
+.coef{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:18px}
+.coef label{font-size:13px;color:var(--mut);display:block}
+@media(max-width:700px){.coef{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main id="view"><div class="empty">Cargando…</div></main>
+
+<style>
+.gantt{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:18px}
+.gr{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr) 56px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.gr:last-child{border:0}
+.track{position:relative;height:26px;background:repeating-linear-gradient(90deg,var(--soft) 0 calc(100%/12 - 1px),var(--line) calc(100%/12 - 1px) calc(100%/12))}
+.plan{position:absolute;top:3px;bottom:3px;background:light-dark(#c9d0d6,#3a434c);border-radius:3px}
+.real{position:absolute;inset:0 auto 0 0;background:var(--brick);border-radius:3px}
+.today{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.months{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr) 56px;gap:10px;font-size:13px;color:var(--mut)}
+.mrow{position:relative;height:18px}.mrow span{position:absolute;top:0;white-space:nowrap}
+.plan.crit{background:light-dark(#e9c9bf,#5a3328);outline:2px solid var(--brick);outline-offset:-2px}
+.base{position:absolute;bottom:0;height:3px;background:var(--mut);border-radius:2px}
+.hito{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;background:var(--ink);transform:rotate(45deg)}.hito.crit{background:var(--brick)}
+.pk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;margin-bottom:16px}
+.pk>div{padding:10px 14px;border-right:1px solid var(--line)}.pk>div:last-child{border:0}
+.pk span,.pk label{display:block;font-size:13px;color:var(--mut)}.pk b{font-size:22px}
+.pk input{min-height:38px;padding:4px 6px}
+@media(max-width:700px){.pk{grid-template-columns:repeat(2,minmax(0,1fr))}.pk>div{border-bottom:1px solid var(--line)}.pk>div:first-child{grid-column:1/-1}}
+table.acts td{white-space:nowrap}table.acts tr.ac td:first-child{color:var(--brick);font-weight:700}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+@media(max-width:600px){.gr,.months{grid-template-columns:96px minmax(0,1fr) 44px;font-size:13px}}
+.kan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.col{background:var(--soft);border-radius:8px;padding:10px;min-height:120px}
+.col h3{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:8px}
+.card .t{font-weight:600;line-height:1.3}
+.card small{color:var(--mut);display:block;margin-top:4px}
+.card .mv{display:flex;gap:6px;margin-top:8px}
+.card .mv button{min-height:36px;flex:1;border:1px solid var(--line);background:var(--bg);border-radius:4px;cursor:pointer}
+.late{color:var(--brick)!important;font-weight:600}
+.pr-a{border-left:3px solid var(--brick)}
+@media(max-width:900px){.kan{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.kan{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:16px;align-items:end}
+.form label{font-size:13px;color:var(--mut)}
+@media(max-width:800px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form>div:first-child{grid-column:1/-1}}
+</style>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+const ars=v=>'$ '+Math.round(v).toLocaleString('es-AR');
+const arsM=v=>Math.abs(v)>=1e6?'$ '+(v/1e6).toLocaleString('es-AR',{maximumFractionDigits:1})+' M':ars(v);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fd=s=>s?s.split('-').reverse().join('/'):'';
+const dt=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const UN=['m²','m³','ml','kg','u','gl','m'];
+const ESTS=[['pend','Pendiente'],['curso','En curso'],['bloq','Bloqueada'],['hecha','Hecha']];
+const TABS=[['pres','Presupuesto'],['plan','Planificación'],['cert','Avance y certificados'],['tar','Tareas']];
+const blank=()=>({obras:[],rubros:[],items:[],tareas:[],certs:[],acts:[]});
+let S=blank(),tab='pres',obraId='',db=null,ref=null,ro=false,saving=false,dirty=false,tmr=null,roC=null,CV=null;
+
+const cur=()=>S.obras.find(o=>o.id===obraId)||S.obras[0];
+const setSync=t=>$('sync').textContent=t;
+function save(rerender=true){dirty=true;if(rerender)render();else kpi();clearTimeout(tmr);tmr=setTimeout(flush,600)}
+async function flush(){
+  if(saving||!dirty)return;saving=true;dirty=false;
+  try{if(ref){await ref.set(JSON.parse(JSON.stringify(S)));setSync('Guardado en la nube')}else{try{localStorage.setItem('costos-v1',JSON.stringify(S))}catch(e){}setSync('Guardado en este equipo')}}
+  catch(e){if(e&&e.code==='invalid_argument'){ro=true;setSync('Solo lectura')}else setSync('No se pudo guardar')}
+  saving=false;if(dirty)flush();
+}
+
+/* ---------- cálculo ---------- */
+const unit=i=>num(i.mat)+num(i.mo)+num(i.eq);
+const sub=i=>unit(i)*num(i.cant);
+const rubrosOf=o=>S.rubros.filter(r=>r.obraId===o.id).sort((a,b)=>a.orden-b.orden);
+const itemsOf=r=>S.items.filter(i=>i.rubroId===r.id);
+const rubCD=r=>itemsOf(r).reduce((a,i)=>a+sub(i),0);
+const rubAv=r=>{const t=rubCD(r);return t?itemsOf(r).reduce((a,i)=>a+sub(i)*num(i.avance)/100,0)/t*100:0};
+function calc(o){
+  const rs=rubrosOf(o),cd=rs.reduce((a,r)=>a+rubCD(r),0),c=o.coef||{};
+  const k=(1+num(c.gg)/100)*(1+num(c.ben)/100)*(1+num(c.iva)/100);
+  const aj=num(o.idxBase)?num(o.idxAct)/num(o.idxBase):1;
+  const ejec=rs.reduce((a,r)=>a+itemsOf(r).reduce((b,i)=>b+sub(i)*num(i.avance)/100,0),0);
+  return {cd,k,precio:cd*k,aj,precioAj:cd*k*aj,m2:num(o.sup)?cd*k*aj/num(o.sup):0,av:cd?ejec/cd*100:0,ejec};
+}
+
+/* ---------- vistas ---------- */
+function kpi(){
+  const o=cur();if(!o){$('kpi').innerHTML='';return}const c=calc(o);
+  const cert=S.certs.filter(x=>x.obraId===o.id).reduce((a,x)=>a+x.monto,0);
+  $('kpi').innerHTML=`<div class="tot"><span>Precio de obra actualizado (índice ${num(o.idxAct)||'—'})</span><b class="n">${ars(c.precioAj)}</b></div>
+  <div><span>Costo directo</span><b class="n">${arsM(c.cd)}</b></div>
+  <div><span>Valor por m²</span><b class="n">${c.m2?ars(c.m2):'—'}</b></div>
+  <div><span>Avance físico</span><b class="n">${c.av.toFixed(1)} %</b></div>
+  <div><span>Certificado acumulado</span><b class="n">${arsM(cert*c.k*c.aj)}</b></div>`;
+}
+function render(){
+  const o=cur();
+  $('obraSel').innerHTML=S.obras.length?S.obras.map(x=>`<option value="${esc(x.id)}"${o&&x.id===o.id?' selected':''}>${esc(x.nombre)}</option>`).join(''):'<option>Sin obras</option>';
+  $('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join('');
+  kpi();const v=$('view');
+  if(!o){v.innerHTML=`<div class="empty"><p><b>Todavía no hay obras.</b></p><button class="btn pri" data-act="newObra">Crear obra</button></div>`;return}
+  v.innerHTML=tab==='pres'?presView(o):tab==='plan'?planView(o):tab==='cert'?certView(o):tarView(o);
+  if(roC){roC.disconnect();roC=null}
+  const sv=$('curva');if(sv){roC=new ResizeObserver(drawCurva);roC.observe(sv)}
+}
+
+/* ---------- planificación: calendario hábil + camino crítico ---------- */
+const isWE=d=>d.getDay()===0||d.getDay()===6;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function cal(o,n){const [y,m,d]=(o.inicio||today()).split('-').map(Number);const x=new Date(y,m-1,d),a=[];while(a.length<=n+1){if(!isWE(x))a.push(ymd(x));x.setDate(x.getDate()+1)}return a}
+function wdBetween(a,b){if(!a||!b)return 0;const [y,m,d]=a.split('-').map(Number);const x=new Date(y,m-1,d);let n=0,s=b>=a?1:-1;while(ymd(x)!==b&&Math.abs(n)<2000){x.setDate(x.getDate()+s);if(!isWE(x))n+=s}return n}
+const actsOf=o=>S.acts.filter(a=>a.obraId===o.id).sort((a,b)=>a.orden-b.orden);
+function cpm(o){
+  const A=actsOf(o),byN={};A.forEach((a,i)=>{a._n=i+1;byN[i+1]=a});
+  A.forEach(a=>{a._p=String(a.pred||'').split(/[,; ]+/).map(t=>t.match(/^(\d+)([+-]\d+)?$/)).filter(m=>m&&byN[m[1]]&&byN[m[1]]!==a).map(m=>({a:byN[m[1]],lag:m[2]?parseInt(m[2]):0}));a._es=0});
+  let ok=false;
+  for(let it=0;it<=A.length+1;it++){let ch=false;for(const a of A){const es=Math.max(0,...a._p.map(p=>p.a._es+num(p.a.dur)+p.lag));if(es!==a._es){a._es=es;ch=true}}if(!ch){ok=true;break}}
+  A.forEach(a=>a._ef=a._es+num(a.dur));
+  const end=Math.max(1,...A.map(a=>a._ef));A.forEach(a=>a._lf=end);
+  for(let it=0;it<=A.length+1;it++){let ch=false;for(const a of A){const lf=Math.min(end,...A.flatMap(s=>s._p.filter(p=>p.a===a).map(p=>s._lf-num(s.dur)-p.lag)));if(lf!==a._lf){a._lf=lf;ch=true}}if(!ch)break}
+  A.forEach(a=>{a._fl=a._lf-a._ef;a._crit=a._fl<=0});
+  return {A,end,ok};
+}
+
+function planView(o){
+  const {A,end,ok}=cpm(o),C=cal(o,end+5),rs=rubrosOf(o),hoy=today();
+  const tIx=C.filter(d=>d<=hoy).length-1,pc=x=>(Math.max(0,Math.min(x,end))/end*100).toFixed(2);
+  const hasBase=A.some(a=>a.base),bEnd=hasBase?Math.max(...A.filter(a=>a.base).map(a=>a.base.ef)):0;
+  const crit=A.filter(a=>a._crit&&num(a.dur)>0).length;
+  const months=[];C.slice(0,end+1).forEach((d,i)=>{if(i===0||d.slice(5,7)!==C[i-1].slice(5,7))months.push([i,d])});
+  const step=months.length>14?3:months.length>7?2:1;
+  const mlab=d=>new Date(+d.slice(0,4),+d.slice(5,7)-1,1).toLocaleDateString('es-AR',{month:'short',year:'2-digit'});
+  if(!A.length)return `<div class="pk"><div><label for="ini">Inicio de obra</label><input type="date" id="ini" data-o="inicio" value="${esc(o.inicio||'')}"></div></div>
+   <div class="empty"><p><b>Todavía no hay cronograma.</b></p><p>Podés generarlo a partir de las fechas de los rubros del presupuesto o cargar las actividades a mano.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn pri" data-act="genActs">Generar desde rubros</button><button class="btn" data-act="addAct">+ Actividad</button></div></div>`;
+  curvaData(o,A,end,C,tIx);
+  return `<div class="pk">
+   <div><label for="ini">Inicio de obra</label><input type="date" id="ini" data-o="inicio" value="${esc(o.inicio||'')}"></div>
+   <div><span>Fin previsto</span><b class="n">${fd(C[end-1])}</b></div>
+   <div><span>Plazo</span><b class="n">${end} días háb.</b></div>
+   <div><span>Actividades críticas</span><b class="n">${crit}</b></div>
+   <div><span>Desvío vs línea base</span><b class="n" style="${hasBase&&end>bEnd?'color:var(--brick)':''}">${hasBase?(end-bEnd>0?'+':'')+(end-bEnd)+' días':'Sin base'}</b></div></div>
+  ${ok?'':'<p class="note" style="color:var(--brick)">Hay una dependencia circular entre actividades: revisá las predecesoras.</p>'}
+  <div class="gantt"><div class="months"><div></div><div class="mrow">${months.filter((m,i)=>i%step===0).map(([i,d])=>`<span style="left:${pc(i)}%">${mlab(d)}</span>`).join('')}</div><div></div></div>
+  ${A.map(a=>{const ms=num(a.dur)===0;return `<div class="gr"><div style="line-height:1.25"><span class="n" style="color:var(--mut)">${a._n}</span> ${esc(a.nombre)}</div><div class="track">
+   ${a.base&&!ms?`<div class="base" style="left:${pc(a.base.es)}%;width:${(pc(a.base.ef)-pc(a.base.es)).toFixed(2)}%"></div>`:''}
+   ${ms?`<div class="hito${a._crit?' crit':''}" style="left:${pc(a._es)}%" title="Hito"></div>`:`<div class="plan${a._crit?' crit':''}" style="left:${pc(a._es)}%;width:${(pc(a._ef)-pc(a._es)).toFixed(2)}%"><div class="real" style="width:${Math.min(100,num(a.avance))}%"></div></div>`}
+   <div class="today" style="left:${pc(tIx)}%"></div></div><div class="n" style="text-align:right">${ms?'◆':num(a.avance)+'%'}</div></div>`}).join('')}
+  <p class="note" style="margin:10px 0 0">Barra con borde ladrillo: camino crítico (holgura 0) · relleno: avance real · línea fina debajo: línea base · línea negra: hoy.</p></div>
+
+  <div class="scroll"><table class="acts"><thead><tr><th>N°</th><th>Actividad</th><th>Rubro (costo)</th><th class="r">Duración (días háb.)</th><th>Predecesoras</th><th>Inicio</th><th>Fin</th><th class="r">Holgura</th><th class="r">Avance %</th><th></th></tr></thead><tbody>
+  ${A.map(a=>`<tr class="${a._crit?'ac':''}"><td class="n">${a._n}</td><td style="min-width:200px"><input data-ac="${esc(a.id)}" data-f="nombre" value="${esc(a.nombre)}" aria-label="Actividad"></td>
+   <td style="min-width:160px"><select data-ac="${esc(a.id)}" data-f="rubroId" aria-label="Rubro"><option value="">—</option>${rs.map(r=>`<option value="${esc(r.id)}"${r.id===a.rubroId?' selected':''}>${esc(r.nombre)}</option>`).join('')}</select></td>
+   <td class="r w-n"><input class="n" data-ac="${esc(a.id)}" data-f="dur" value="${esc(a.dur)}" inputmode="numeric" aria-label="Duración"></td>
+   <td class="w-n"><input class="n" data-ac="${esc(a.id)}" data-f="pred" value="${esc(a.pred)}" placeholder="Ej.: 2 o 3-5" aria-label="Predecesoras"></td>
+   <td class="n">${fd(C[a._es])}</td><td class="n">${fd(C[Math.max(a._es,a._ef-1)])}</td><td class="r n">${a._crit?'<b style="color:var(--brick)">0</b>':a._fl}</td>
+   <td class="r" style="width:90px"><input class="n" data-ac="${esc(a.id)}" data-f="avance" value="${esc(a.avance)}" inputmode="decimal" aria-label="Avance"></td>
+   <td><button class="del" data-delact="${esc(a.id)}" aria-label="Eliminar actividad">×</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px"><button class="btn" data-act="addAct">+ Actividad</button><button class="btn" data-act="addHito">+ Hito</button><button class="btn pri" data-act="base">${hasBase?'Actualizar':'Guardar'} línea base</button></div>
+  <p class="note">Predecesoras como en Project: “2” = empieza cuando termina la 2; “2+5” = 5 días hábiles después; “2-3” = se solapa 3 días. Duración 0 = hito. Calendario lunes a viernes.</p>
+
+  <h2 style="font-size:20px;margin:26px 0 4px">Curva de inversión</h2>
+  <p class="note" style="margin:0 0 10px">Lo previsto reparte el monto de cada rubro (precio actualizado) a lo largo de sus actividades. Lo real sale de los certificados y del avance cargado hoy. <span style="color:var(--ink)">━ Previsto</span> · <span style="color:var(--brick)">━ Real</span></p>
+  <div class="fig" style="min-height:300px"><svg id="curva" role="img" aria-label="Curva de inversión prevista y real"></svg></div>
+  ${CV&&CV.sinAct.length?`<p class="note">Rubros sin actividad vinculada (no entran en la curva): ${CV.sinAct.map(esc).join(', ')}.</p>`:''}`;
+}
+
+function curvaData(o,A,end,C,tIx){
+  const c=calc(o),f=c.k*c.aj,day=new Array(end+1).fill(0),rs=rubrosOf(o),sinAct=[];
+  rs.forEach(r=>{const as=A.filter(a=>a.rubroId===r.id&&num(a.dur)>0),sd=as.reduce((s,a)=>s+num(a.dur),0);if(!as.length){if(rubCD(r))sinAct.push(r.nombre);return}
+    as.forEach(a=>{const per=rubCD(r)*f*num(a.dur)/sd/num(a.dur);for(let i=a._es;i<a._ef&&i<=end;i++)day[i]+=per})});
+  const plan=[];let acc=0;for(let i=0;i<=end;i++){plan.push(acc);acc+=day[i]}plan.push(acc);
+  const ix=s=>C.filter(d=>d<=s).length-1;
+  const real=[[0,0]];let ra=0;S.certs.filter(x=>x.obraId===o.id).sort((a,b)=>a.num-b.num).forEach(x=>{ra+=x.monto*f;real.push([Math.max(0,ix(x.fecha)),ra])});
+  if(tIx>=0&&c.ejec*f>ra)real.push([Math.min(tIx,end),c.ejec*f]);
+  CV={plan,real,end,C,tIx,max:Math.max(acc,ra,c.ejec*f,1),sinAct};
+}
+function drawCurva(){
+  const s=$('curva');if(!s||!CV)return;const W=s.clientWidth,H=s.clientHeight,sm=W<520;
+  const L=sm?44:70,R=12,T=12,B=28,x=i=>L+(W-L-R)*i/(CV.end+1),y=v=>T+(H-T-B)*(1-v/CV.max);
+  const ticks=[0,.25,.5,.75,1].map(t=>t*CV.max);
+  const mo=[];CV.C.slice(0,CV.end+1).forEach((d,i)=>{if(i===0||d.slice(5,7)!==CV.C[i-1].slice(5,7))mo.push([i,d])});
+  const st=Math.ceil(mo.length/(sm?4:8));
+  let h=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v>=1e6?(v/1e6).toFixed(0)+' M':Math.round(v/1e3)+' k'}</text>`).join('');
+  h+=mo.filter((m,i)=>i%st===0).map(([i,d])=>`<text x="${x(i)}" y="${H-8}" font-size="12" fill="var(--mut)">${new Date(+d.slice(0,4),+d.slice(5,7)-1,1).toLocaleDateString('es-AR',{month:'short',year:'2-digit'})}</text>`).join('');
+  h+=`<path d="${CV.plan.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  h+=`<polyline points="${CV.real.map(([i,v])=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--brick)" stroke-width="2.5"/>`+CV.real.slice(1).map(([i,v])=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--brick)"/>`).join('');
+  if(CV.tIx>=0&&CV.tIx<=CV.end)h+=`<line x1="${x(CV.tIx)}" x2="${x(CV.tIx)}" y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="4 4"/>`;
+  s.innerHTML=h;
+}
+
+function presView(o){
+  const c=o.coef||{},cc=calc(o),rs=rubrosOf(o);
+  return `<div class="coef">
+   <div><label for="sup">Superficie (m²)</label><input id="sup" data-o="sup" class="n" value="${esc(o.sup)}" inputmode="decimal"></div>
+   <div><label for="gg">Gastos generales %</label><input id="gg" data-c="gg" value="${esc(c.gg)}" inputmode="decimal"></div>
+   <div><label for="ben">Beneficio %</label><input id="ben" data-c="ben" value="${esc(c.ben)}" inputmode="decimal"></div>
+   <div><label for="iva">IVA %</label><input id="iva" data-c="iva" value="${esc(c.iva)}" inputmode="decimal"></div>
+   <div><label>Índice CAC base / actual</label><div style="display:flex;gap:6px"><input data-o="idxBase" value="${esc(o.idxBase)}" aria-label="Índice base" inputmode="decimal"><input data-o="idxAct" value="${esc(o.idxAct)}" aria-label="Índice actual" inputmode="decimal"></div></div>
+  </div>
+  <p class="note" style="margin-top:-8px">Coeficiente de pase ${cc.k.toFixed(3)} · ajuste por índice ×${cc.aj.toFixed(3)}. Precio = costo directo × pase × ajuste.</p>
+  ${rs.map((r,ix)=>{const its=itemsOf(r),t=rubCD(r);return `<section class="rub"><header><span class="n" style="color:var(--mut)">${ix+1}</span><input data-rub="${esc(r.id)}" data-f="nombre" value="${esc(r.nombre)}" aria-label="Nombre del rubro"><span class="n">${ars(t)}</span><span class="note">${cc.cd?(t/cc.cd*100).toFixed(1):0} %</span><button class="del" data-delrub="${esc(r.id)}" aria-label="Eliminar rubro">×</button></header>
+   <div class="scroll"><table><thead><tr><th>Ítem</th><th>Un.</th><th class="r">Cantidad</th><th class="r">Materiales $/u</th><th class="r">Mano de obra $/u</th><th class="r">Equipos $/u</th><th class="r">Unitario</th><th class="r">Subtotal</th><th></th></tr></thead><tbody>
+   ${its.map(i=>`<tr><td style="min-width:200px"><input data-it="${esc(i.id)}" data-f="desc" value="${esc(i.desc)}" aria-label="Descripción"></td>
+   <td class="w-u"><select data-it="${esc(i.id)}" data-f="un" aria-label="Unidad">${UN.map(u=>`<option${u===i.un?' selected':''}>${u}</option>`).join('')}</select></td>
+   ${['cant','mat','mo','eq'].map(f=>`<td class="r w-n"><input class="n" data-it="${esc(i.id)}" data-f="${f}" value="${esc(i[f])}" inputmode="decimal" aria-label="${f}"></td>`).join('')}
+   <td class="r n" data-u="${esc(i.id)}">${ars(unit(i))}</td><td class="r n" data-s="${esc(i.id)}">${ars(sub(i))}</td><td><button class="del" data-delit="${esc(i.id)}" aria-label="Eliminar ítem">×</button></td></tr>`).join('')}
+   </tbody></table></div><div style="padding:8px 14px"><button class="btn" data-addit="${esc(r.id)}">+ Ítem</button></div></section>`}).join('')}
+  <button class="btn pri" data-act="addRub">+ Rubro</button>
+  <p class="note">Precios unitarios de ejemplo, sin IVA. En la versión final cada ítem abre su análisis de precio (APU) con insumos y rendimientos.</p>`;
+}
+
+function certView(o){
+  const all=rubrosOf(o);
+  const c=calc(o),certs=S.certs.filter(x=>x.obraId===o.id).sort((a,b)=>a.num-b.num);
+  const prev=certs.reduce((a,x)=>a+x.monto,0),nuevo=c.ejec-prev;
+  return `<div class="gantt">${all.map(r=>{const av=rubAv(r);return `<div class="gr"><div style="line-height:1.25">${esc(r.nombre)}</div><div class="track" style="background:var(--soft)"><div class="real" style="width:${av.toFixed(1)}%"></div></div><div class="n" style="text-align:right">${av.toFixed(0)}%</div></div>`}).join('')}
+  <p class="note" style="margin:10px 0 0">Avance físico de cada rubro, ponderado por monto de sus ítems.</p></div>
+
+  <h2 style="font-size:20px;margin:24px 0 8px">Avance por ítem</h2>
+  ${all.map(r=>`<section class="rub"><header><b style="flex:1">${esc(r.nombre)}</b></header>
+   <div class="scroll"><table><tbody>${itemsOf(r).map(i=>`<tr><td>${esc(i.desc)}</td><td class="r n">${ars(sub(i))}</td><td class="r" style="width:120px"><input class="n" data-it="${esc(i.id)}" data-f="avance" value="${esc(i.avance)}" inputmode="decimal" aria-label="Avance %"></td><td style="width:24px">%</td></tr>`).join('')}</tbody></table></div></section>`).join('')}
+
+  <h2 style="font-size:20px;margin:24px 0 8px">Certificados</h2>
+  <div class="scroll"><table><thead><tr><th>N°</th><th>Fecha</th><th class="r">Avance acumulado</th><th class="r">Monto del período (precio actualizado)</th></tr></thead><tbody>
+  ${certs.map(x=>`<tr><td class="n">${x.num}</td><td>${fd(x.fecha)}</td><td class="r n">${x.av.toFixed(1)} %</td><td class="r n">${ars(x.monto*c.k*c.aj)}</td></tr>`).join('')||'<tr><td colspan="4" class="note" style="padding:12px 8px">Sin certificados emitidos.</td></tr>'}
+  </tbody></table></div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn pri" data-act="cert"${nuevo<=0?' disabled':''}>Emitir certificado N° ${certs.length+1}</button><span class="note">Monto a certificar: <b class="n">${ars(Math.max(0,nuevo)*c.k*c.aj)}</b> (avance desde el último certificado)</span></div>`;
+}
+
+function tarView(o){
+  const rs=rubrosOf(o),ts=S.tareas.filter(t=>t.obraId===o.id),hoy=today();
+  return `<div class="form"><div><label for="tT">Tarea</label><input id="tT" placeholder="Ej.: Pedir hierro para losa 1° piso"></div>
+  <div><label for="tR">Responsable</label><input id="tR"></div>
+  <div><label for="tV">Vence</label><input id="tV" type="date"></div>
+  <div><label for="tRub">Rubro</label><select id="tRub"><option value="">—</option>${rs.map(r=>`<option value="${esc(r.id)}">${esc(r.nombre)}</option>`).join('')}</select></div>
+  <div><label for="tP">Prioridad</label><select id="tP"><option value="n">Normal</option><option value="a">Alta</option></select></div>
+  <button class="btn pri" data-act="addTar">Agregar</button></div>
+  <div class="kan">${ESTS.map(([k,n],ix)=>{const l=ts.filter(t=>t.estado===k).sort((a,b)=>(a.vence||'9').localeCompare(b.vence||'9'));return `<div class="col"><h3><span>${n}</span><span class="n">${l.length}</span></h3>
+  ${l.map(t=>{const r=S.rubros.find(x=>x.id===t.rubroId),late=t.vence&&t.vence<hoy&&k!=='hecha';return `<div class="card ${t.prio==='a'?'pr-a':''}"><div class="t">${esc(t.titulo)}</div><small>${esc(t.resp||'Sin responsable')}${r?' · '+esc(r.nombre):''}</small>${t.vence?`<small class="${late?'late':''}">${late?'Vencida · ':'Vence '}${fd(t.vence)}</small>`:''}
+  <div class="mv">${ix>0?`<button data-mv="${esc(t.id)}" data-to="${ESTS[ix-1][0]}" aria-label="Mover a ${ESTS[ix-1][1]}">←</button>`:''}${ix<3?`<button data-mv="${esc(t.id)}" data-to="${ESTS[ix+1][0]}" aria-label="Mover a ${ESTS[ix+1][1]}">→</button>`:''}<button data-deltar="${esc(t.id)}" aria-label="Eliminar tarea">×</button></div></div>`}).join('')||'<p class="note">—</p>'}</div>`}).join('')}</div>
+  <p class="note" style="margin-top:12px">En la versión final, estas tareas se pueden sincronizar con un tablero de Monday por API.</p>`;
+}
+
+/* ---------- eventos ---------- */
+const guard=()=>{if(ro){setSync('Solo lectura: no podés editar');return true}return false};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset,o=cur();
+  if(d.tab){tab=d.tab;render();return}
+  if(t.id==='newObra'||d.act==='newObra'){if(guard())return;const box=$('view');box.innerHTML=`<div class="coef" style="grid-template-columns:2fr 1fr auto;align-items:end"><div><label for="oN">Nombre de la obra</label><input id="oN"></div><div><label for="oS">Superficie m²</label><input id="oS" inputmode="decimal"></div><button class="btn pri" data-act="saveObra">Crear</button></div>`;$('oN').focus();return}
+  if(guard())return;
+  if(d.act==='saveObra'){const n=$('oN').value.trim();if(!n)return;const ob={id:uid(),nombre:n,sup:$('oS').value,coef:{gg:15,ben:10,iva:21},idxBase:'',idxAct:''};S.obras.push(ob);obraId=ob.id;tab='pres';save();return}
+  if(d.act==='addRub'){S.rubros.push({id:uid(),obraId:o.id,nombre:'Nuevo rubro',orden:rubrosOf(o).length+1,ini:'',fin:''});save();return}
+  if(d.addit){S.items.push({id:uid(),rubroId:d.addit,desc:'',un:'m²',cant:0,mat:0,mo:0,eq:0,avance:0});save();return}
+  if(d.delit){S.items=S.items.filter(i=>i.id!==d.delit);save();return}
+  if(d.delrub){if(d.sure!=='1'){t.dataset.sure='1';t.textContent='¿Seguro?';t.style.fontSize='14px';return}S.items=S.items.filter(i=>i.rubroId!==d.delrub);S.rubros=S.rubros.filter(r=>r.id!==d.delrub);save();return}
+  if(d.act==='cert'){const c=calc(o),certs=S.certs.filter(x=>x.obraId===o.id),prev=certs.reduce((a,x)=>a+x.monto,0);if(c.ejec-prev<=0)return;S.certs.push({id:uid(),obraId:o.id,num:certs.length+1,fecha:today(),av:c.av,monto:c.ejec-prev});save();return}
+  if(d.act==='addTar'){const ti=$('tT').value.trim();if(!ti)return;S.tareas.push({id:uid(),obraId:o.id,titulo:ti,resp:$('tR').value.trim(),vence:$('tV').value,rubroId:$('tRub').value,prio:$('tP').value,estado:'pend'});save();return}
+  if(d.act==='addAct'||d.act==='addHito'){const A=actsOf(o);S.acts.push({id:uid(),obraId:o.id,orden:(A.length?Math.max(...A.map(a=>a.orden)):0)+1,nombre:d.act==='addHito'?'Hito':'Nueva actividad',rubroId:'',dur:d.act==='addHito'?0:5,pred:A.length?String(A.length):'',avance:0});if(!o.inicio)o.inicio=today();save();return}
+  if(d.delact){const A=actsOf(o),n=A.findIndex(a=>a.id===d.delact)+1;S.acts=S.acts.filter(a=>a.id!==d.delact);
+    actsOf(o).forEach(a=>{a.pred=String(a.pred||'').split(/[,; ]+/).filter(Boolean).map(t=>{const m=t.match(/^(\d+)(.*)$/);if(!m)return t;const k=+m[1];return k===n?null:(k>n?k-1:k)+m[2]}).filter(Boolean).join(',')});save();return}
+  if(d.act==='genActs'){const rs=rubrosOf(o).filter(r=>r.ini&&r.fin);if(!rs.length){o.inicio=o.inicio||today();rubrosOf(o).forEach((r,i)=>S.acts.push({id:uid(),obraId:o.id,orden:i+1,nombre:r.nombre,rubroId:r.id,dur:10,pred:i?String(i):'',avance:Math.round(rubAv(r))}));save();return}
+    o.inicio=rs.map(r=>r.ini).sort()[0];
+    rs.forEach((r,i)=>{const dur=Math.max(1,wdBetween(r.ini,r.fin)+1);let pred='';if(i){const lag=wdBetween(rs[i-1].fin,r.ini)-1;pred=i+(lag?(lag>0?'+':'')+lag:'')}
+      S.acts.push({id:uid(),obraId:o.id,orden:i+1,nombre:r.nombre,rubroId:r.id,dur,pred,avance:Math.round(rubAv(r))})});save();return}
+  if(d.act==='base'){const {A}=cpm(o);A.forEach(a=>a.base={es:a._es,ef:a._ef});save();return}
+  if(d.mv){S.tareas.find(x=>x.id===d.mv).estado=d.to;save();return}
+  if(d.deltar){S.tareas=S.tareas.filter(x=>x.id!==d.deltar);save()}
+});
+document.addEventListener('change',e=>{
+  const el=e.target,d=el.dataset,o=cur();
+  if(el.id==='obraSel'){obraId=el.value;render();return}
+  if(!o||guard())return;
+  if(d.it){const i=S.items.find(x=>x.id===d.it);i[d.f]=['desc','un'].includes(d.f)?el.value:num(el.value);if(d.f==='avance')i.avance=Math.max(0,Math.min(100,i.avance));save(tab!=='pres'||!['cant','mat','mo','eq'].includes(d.f));if(tab==='pres'&&['cant','mat','mo','eq'].includes(d.f)){$('view').querySelector(`[data-u="${CSS.escape(i.id)}"]`).textContent=ars(unit(i));$('view').querySelector(`[data-s="${CSS.escape(i.id)}"]`).textContent=ars(sub(i))}return}
+  if(d.rub){S.rubros.find(x=>x.id===d.rub)[d.f]=el.value;save();return}
+  if(d.ac){const a=S.acts.find(x=>x.id===d.ac);if(d.f==='dur')a.dur=Math.max(0,Math.round(num(el.value)));else if(d.f==='avance')a.avance=Math.max(0,Math.min(100,num(el.value)));else a[d.f]=el.value.trim();save();return}
+  if(d.c){o.coef=o.coef||{};o.coef[d.c]=num(el.value);save();return}
+  if(d.o){o[d.o]=el.value;save()}
+});
+
+/* ---------- datos ---------- */
+try{const l=localStorage.getItem('costos-v1');if(l)S=Object.assign(blank(),JSON.parse(l))}catch(e){}
+render();
+(async()=>{
+  db=window.claude?await claude.use('db').catch(()=>null):null;
+  if(!db){setSync('Guardado en este equipo');return}
+  ref=db.doc('app/estado');const to=setTimeout(()=>setSync('Sin conexión todavía'),10000);
+  ref.onSnapshot(s=>{
+    if(!s.metadata.fromCache){clearTimeout(to);if(!dirty&&!saving)setSync('Guardado en la nube')}
+    if(s.exists&&!dirty&&!saving&&!s.metadata.hasPendingWrites){const a=document.activeElement;if(a&&a.matches('#view input')&&s.metadata.fromCache)return;S=Object.assign(blank(),JSON.parse(JSON.stringify(s.data())));render()}
+  },()=>{clearTimeout(to);setSync('Sin conexión a la nube')});
+})();
+}
+</script>
+</body>
+</html>

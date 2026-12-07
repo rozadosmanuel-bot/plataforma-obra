@@ -1,8 +1,17 @@
-Leé el CLAUDE.md, docs/PLAN.md, el esquema en supabase/migrations y los dos prototipos de /prototipos.
-Después:
-Contame en pocas líneas si entendiste el proyecto y si cambiarías algo del modelo de datos.
-Arrancá la Etapa 0: creá el proyecto Next.js + TypeScript + Tailwind en este repositorio, dejá preparada la conexión a Supabase con variables en .env.local (sin subir claves) y explicame paso a paso, con dónde hacer clic, cómo:
-crear el proyecto en Supabase y copiar la URL y la clave pública,
-aplicar la migración 0001,
-conectar el repositorio a Vercel y cargar las variables.
-Pará ahí y esperá mi OK antes de la Etapa 1.
+# Plataforma de Obra
+
+Web para gestionar obras: documentación, costos, planificación, certificados y tareas.
+Stack: Next.js (App Router) + TypeScript + Tailwind · Supabase · Vercel.
+
+- Instrucciones del proyecto: `CLAUDE.md`
+- Plan por etapas: `docs/PLAN.md`
+- Esquema de base: `supabase/migrations/`
+- Prototipos de referencia: `prototipos/`
+
+## Correr en la compu
+
+```bash
+npm install
+cp .env.example .env.local   # completar con URL y clave pública de Supabase
+npm run dev                  # abrir http://localhost:3000
+```
